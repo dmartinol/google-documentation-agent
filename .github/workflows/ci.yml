@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: dmartinol/documentation-agent
-          token: ${{ secrets.GITHUB_TOKEN }}
+          ssh-key: ${{ secrets.DOCUMENTATION_AGENT_DEPLOY_KEY }}
           path: dependencies/documentation-agent
       - uses: azure/setup-helm@v4
         with:
