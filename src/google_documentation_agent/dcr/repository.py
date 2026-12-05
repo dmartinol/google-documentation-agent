@@ -1,71 +1,56 @@
-"""Repository for DCR registered clients with PostgreSQL persistence."""
+"""Cloud SQL repository for DCR clients."""
 
 import logging
 from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from lightspeed_agent.db import DCRClientModel, get_session
-from lightspeed_agent.dcr.models import RegisteredClient
+from google_documentation_agent.db import DCRClientModel, get_session
+from google_documentation_agent.dcr.models import RegisteredClient
 
 logger = logging.getLogger(__name__)
 
 
 class DCRClientRepository:
-    """Repository for storing and retrieving DCR registered clients.
+    """Store and retrieve DCR registrations idempotently."""
 
-    Uses PostgreSQL via SQLAlchemy for persistence.
-    """
+    def __init__(
+        self,
+        session_factory: async_sessionmaker[AsyncSession] | None = None,
+    ) -> None:
+        self._session_factory = session_factory or get_session
+
+    async def get_by_order_id(self, order_id: str) -> RegisteredClient | None:
+        """Return a registration by Marketplace order ID."""
+        async with self._session() as session:
+            result = await session.execute(
+                select(DCRClientModel).where(DCRClientModel.order_id == order_id)
+            )
+            model = result.scalar_one_or_none()
+            return self._to_entity(model) if model else None
 
     async def get_by_client_id(self, client_id: str) -> RegisteredClient | None:
-        """Get a registered client by client_id."""
-        async with get_session() as session:
+        """Return a registration by OAuth client ID."""
+        async with self._session() as session:
             result = await session.execute(
                 select(DCRClientModel).where(DCRClientModel.client_id == client_id)
             )
             model = result.scalar_one_or_none()
-            if model:
-                return self._model_to_entity(model)
-            return None
-
-    async def get_by_order_id(self, order_id: str) -> RegisteredClient | None:
-        """Get a registered client by order_id.
-
-        Args:
-            order_id: The marketplace order ID.
-
-        Returns:
-            RegisteredClient if found, None otherwise.
-        """
-        async with get_session() as session:
-            result = await session.execute(
-                select(DCRClientModel).where(DCRClientModel.order_id == order_id)
-            )
-            model = result.scalar_one_or_none()
-            if model:
-                return self._model_to_entity(model)
-            return None
+            return self._to_entity(model) if model else None
 
     async def delete_by_order_id(self, order_id: str) -> bool:
-        """Delete a registered client by order_id.
-
-        Args:
-            order_id: The marketplace order ID.
-
-        Returns:
-            True if a client was deleted, False if not found.
-        """
-        async with get_session() as session:
+        """Delete a registration by order ID."""
+        async with self._session() as session:
             result = await session.execute(
                 select(DCRClientModel).where(DCRClientModel.order_id == order_id)
             )
             model = result.scalar_one_or_none()
-            if model:
-                await session.delete(model)
-                logger.info("Deleted DCR client for order_id=%s", order_id)
-                return True
-            return False
+            if model is None:
+                return False
+            await session.delete(model)
+            return True
 
     async def create(
         self,
@@ -75,97 +60,44 @@ class DCRClientRepository:
         account_id: str,
         redirect_uris: list[str] | None = None,
         grant_types: list[str] | None = None,
-        registration_access_token_encrypted: str | None = None,
-        keycloak_client_uuid: str | None = None,
         metadata: dict[str, Any] | None = None,
     ) -> RegisteredClient:
-        """Create a new registered client.
-
-        Args:
-            client_id: The OAuth client ID.
-            client_secret_encrypted: Encrypted client secret.
-            order_id: The marketplace order ID.
-            account_id: The marketplace account ID.
-            redirect_uris: OAuth redirect URIs.
-            grant_types: OAuth grant types.
-            registration_access_token_encrypted: Encrypted registration access token.
-            keycloak_client_uuid: SSO internal client UUID (legacy column name).
-            metadata: Additional metadata.
-
-        Returns:
-            The created RegisteredClient.
-        """
+        """Create a registration and return the winner of any duplicate race."""
         try:
-            async with get_session() as session:
+            async with self._session() as session:
                 model = DCRClientModel(
                     client_id=client_id,
                     client_secret_encrypted=client_secret_encrypted,
                     order_id=order_id,
                     account_id=account_id,
                     redirect_uris=redirect_uris or [],
-                    grant_types=grant_types or ["authorization_code", "refresh_token"],
-                    registration_access_token_encrypted=registration_access_token_encrypted,
-                    keycloak_client_uuid=keycloak_client_uuid,
+                    grant_types=grant_types
+                    or ["authorization_code", "refresh_token", "client_credentials"],
                     metadata_=metadata or {},
                 )
                 session.add(model)
                 await session.flush()
                 await session.refresh(model)
-
-                logger.info(
-                    "Created DCR client: client_id=%s, order_id=%s",
-                    client_id,
-                    order_id,
-                )
-
-                return self._model_to_entity(model)
+                return self._to_entity(model)
         except IntegrityError:
-            logger.info(
-                "DCR client already exists for order_id=%s (concurrent request), "
-                "returning existing record",
-                order_id,
-            )
             existing = await self.get_by_order_id(order_id)
-            if existing:
-                return existing
-            raise
+            if existing is None:
+                raise
+            logger.info("Returning existing DCR registration for order %s", order_id)
+            return existing
 
-    def _model_to_entity(self, model: DCRClientModel) -> RegisteredClient:
-        """Convert ORM model to Pydantic entity.
+    def _session(self):
+        return self._session_factory()
 
-        Args:
-            model: The ORM model.
-
-        Returns:
-            RegisteredClient entity.
-        """
+    @staticmethod
+    def _to_entity(model: DCRClientModel) -> RegisteredClient:
         return RegisteredClient(
             client_id=model.client_id,
             client_secret_encrypted=model.client_secret_encrypted,
             order_id=model.order_id,
             account_id=model.account_id,
             redirect_uris=model.redirect_uris or [],
-            grant_types=model.grant_types or ["authorization_code", "refresh_token"],
+            grant_types=model.grant_types or [],
             created_at=model.created_at,
-            metadata={
-                **(model.metadata_ or {}),
-                "keycloak_client_uuid": model.keycloak_client_uuid,
-                "has_registration_token": model.registration_access_token_encrypted is not None,
-            },
+            metadata=model.metadata_ or {},
         )
-
-
-# Global repository instance
-_dcr_client_repo: DCRClientRepository | None = None
-
-
-def get_dcr_client_repository() -> DCRClientRepository:
-    """Get the global DCR client repository instance.
-
-    Returns:
-        DCRClientRepository instance.
-    """
-    global _dcr_client_repo
-    if _dcr_client_repo is None:
-        _dcr_client_repo = DCRClientRepository()
-    return _dcr_client_repo

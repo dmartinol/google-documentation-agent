@@ -1,0 +1,23 @@
+{{- if .Values.handler.gateway.enabled }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ include "google-documentation-agent.fullname" . }}-handler
+  labels:
+    {{- include "google-documentation-agent.labels" . | nindent 4 }}
+    app.kubernetes.io/component: marketplace-handler
+spec:
+  parentRefs:
+    - name: {{ required "handler.gateway.name is required" .Values.handler.gateway.name }}
+      namespace: {{ required "handler.gateway.namespace is required" .Values.handler.gateway.namespace }}
+  hostnames:
+    - {{ required "handler.gateway.hostname is required" .Values.handler.gateway.hostname }}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: {{ include "google-documentation-agent.fullname" . }}-handler
+          port: {{ .Values.handler.service.port }}
+{{- end }}

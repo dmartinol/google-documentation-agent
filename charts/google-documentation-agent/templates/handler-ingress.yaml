@@ -1,0 +1,32 @@
+{{- if .Values.handler.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "google-documentation-agent.fullname" . }}-handler
+  labels:
+    {{- include "google-documentation-agent.labels" . | nindent 4 }}
+    app.kubernetes.io/component: marketplace-handler
+  {{- with .Values.handler.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  ingressClassName: {{ .Values.handler.ingress.className }}
+  {{- if .Values.handler.ingress.tls.enabled }}
+  tls:
+    - hosts:
+        - {{ .Values.handler.ingress.host }}
+      secretName: {{ required "handler.ingress.tls.secretName is required" .Values.handler.ingress.tls.secretName }}
+  {{- end }}
+  rules:
+    - host: {{ .Values.handler.ingress.host }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "google-documentation-agent.fullname" . }}-handler
+                port:
+                  number: {{ .Values.handler.service.port }}
+{{- end }}

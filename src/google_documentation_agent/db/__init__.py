@@ -1,33 +1,24 @@
-"""Database module for persistence.
+"""Database persistence for the Google Marketplace Handler."""
 
-Provides SQLAlchemy async engine, session management, and ORM models
-for PostgreSQL (production) or SQLite (development).
-"""
-
-from lightspeed_agent.db.base import (
+from google_documentation_agent.db.base import (
     Base,
     close_database,
     get_engine,
     get_session,
     get_session_factory,
     init_database,
+    reset_database_for_tests,
 )
-from lightspeed_agent.db.models import (
-    DCRClientModel,
-    MarketplaceEntitlementModel,
-    UsageRecordModel,
-)
+from google_documentation_agent.db.models import DCRClientModel, MarketplaceEntitlementModel
 
 __all__ = [
-    # Base and session management
     "Base",
+    "DCRClientModel",
+    "MarketplaceEntitlementModel",
+    "close_database",
     "get_engine",
     "get_session",
     "get_session_factory",
     "init_database",
-    "close_database",
-    # Models
-    "MarketplaceEntitlementModel",
-    "DCRClientModel",
-    "UsageRecordModel",
+    "reset_database_for_tests",
 ]

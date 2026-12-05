@@ -1,13 +1,11 @@
 apiVersion: v2
-name: lightspeed-agent
-description: Red Hat Lightspeed Agent for OpenShift
+name: google-documentation-agent
+description: Google Marketplace Handler and GKE wrapper for the Documentation Agent
 type: application
 version: 0.1.0
 appVersion: "0.1.0"
-keywords:
-  - lightspeed
-  - agent
-  - a2a
-  - redhat
-  - gemini
-  - google
+dependencies:
+  - name: documentation-agent
+    alias: documentationAgent
+    version: "0.1.x"
+    repository: "file://../../../documentation-agent/charts/documentation-agent"

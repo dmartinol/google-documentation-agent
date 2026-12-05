@@ -1,4 +1,4 @@
-"""Database engine and session configuration."""
+"""SQLAlchemy async engine and session management."""
 
 import asyncio
 import logging
@@ -13,59 +13,50 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.pool import StaticPool
 
-from lightspeed_agent.config import get_settings
+from google_documentation_agent.config import get_settings
 
 logger = logging.getLogger(__name__)
 
 
 class Base(DeclarativeBase):
-    """SQLAlchemy declarative base for all models."""
-
-    pass
+    """Base class for all ORM models."""
 
 
-# Global engine and session factory
 _engine: AsyncEngine | None = None
 _session_factory: async_sessionmaker[AsyncSession] | None = None
 
 
 def get_engine() -> AsyncEngine:
-    """Get the database engine, creating it if necessary.
-
-    Returns:
-        AsyncEngine instance.
-    """
+    """Return the process-wide async engine, creating it when necessary."""
     global _engine
     if _engine is None:
         settings = get_settings()
-        engine_kwargs: dict[str, Any] = {"echo": settings.debug}
-        if settings.database_url.startswith("sqlite"):
-            from sqlalchemy.pool import StaticPool
+        engine_options: dict[str, Any] = {}
+        connect_args: dict[str, Any] = {"timeout": settings.database_connect_timeout}
 
-            engine_kwargs["poolclass"] = StaticPool
-            engine_kwargs["connect_args"] = {"check_same_thread": False}
+        if settings.database_url.startswith("sqlite"):
+            engine_options.update(poolclass=StaticPool, connect_args={"check_same_thread": False})
         else:
-            engine_kwargs["pool_size"] = settings.database_pool_size
-            engine_kwargs["max_overflow"] = settings.database_pool_max_overflow
+            engine_options.update(
+                pool_size=settings.database_pool_size,
+                max_overflow=settings.database_max_overflow,
+            )
             if settings.database_require_ssl:
-                engine_kwargs.setdefault("connect_args", {})["ssl"] = True
-        _engine = create_async_engine(settings.database_url, **engine_kwargs)
-        logger.info("Created database engine for %s", settings.database_url.split("@")[-1])
+                connect_args["ssl"] = True
+            engine_options["connect_args"] = connect_args
+
+        _engine = create_async_engine(settings.database_url, **engine_options)
     return _engine
 
 
 def get_session_factory() -> async_sessionmaker[AsyncSession]:
-    """Get the session factory, creating it if necessary.
-
-    Returns:
-        async_sessionmaker instance.
-    """
+    """Return the process-wide async session factory."""
     global _session_factory
     if _session_factory is None:
-        engine = get_engine()
         _session_factory = async_sessionmaker(
-            engine,
+            get_engine(),
             class_=AsyncSession,
             expire_on_commit=False,
         )
@@ -74,13 +65,8 @@ def get_session_factory() -> async_sessionmaker[AsyncSession]:
 
 @asynccontextmanager
 async def get_session() -> AsyncGenerator[AsyncSession, None]:
-    """Get a database session as a context manager.
-
-    Yields:
-        AsyncSession instance.
-    """
-    factory = get_session_factory()
-    async with factory() as session:
+    """Yield a transactional database session."""
+    async with get_session_factory()() as session:
         try:
             yield session
             await session.commit()
@@ -90,59 +76,36 @@ async def get_session() -> AsyncGenerator[AsyncSession, None]:
 
 
 async def init_database(max_retries: int = 30, retry_delay: float = 2.0) -> None:
-    """Initialize the database, creating all tables.
+    """Create database tables, retrying while Cloud SQL becomes available."""
+    from google_documentation_agent.db import models  # noqa: F401
 
-    This should be called on application startup. Includes retry logic to wait
-    for the database to be ready (e.g., when PostgreSQL is starting up in the same pod).
-
-    Args:
-        max_retries: Maximum number of connection attempts (default: 30).
-        retry_delay: Delay in seconds between retries (default: 2.0).
-    """
     engine = get_engine()
-
-    # Import models to register them with Base
-    from lightspeed_agent.db import models  # noqa: F401
-
-    last_error = None
+    last_error: Exception | None = None
     for attempt in range(1, max_retries + 1):
         try:
-            async with engine.begin() as conn:
-                await conn.run_sync(Base.metadata.create_all)
-            logger.info("Database tables created/verified")
+            async with engine.begin() as connection:
+                await connection.run_sync(Base.metadata.create_all)
+            logger.info("Database schema initialized")
             return
-        except Exception as e:
-            last_error = e
+        except Exception as error:
+            last_error = error
             if attempt < max_retries:
-                logger.warning(
-                    "Database connection attempt %d/%d failed: %s. Retrying in %.1fs...",
-                    attempt,
-                    max_retries,
-                    str(e),
-                    retry_delay,
-                )
+                logger.warning("Database initialization attempt %d failed; retrying", attempt)
                 await asyncio.sleep(retry_delay)
-            else:
-                logger.error(
-                    "Database connection failed after %d attempts: %s",
-                    max_retries,
-                    str(e),
-                )
-
-    # If we get here, all retries failed
-    raise RuntimeError(
-        f"Failed to connect to database after {max_retries} attempts"
-    ) from last_error
+    raise RuntimeError("Database initialization failed") from last_error
 
 
 async def close_database() -> None:
-    """Close the database connection.
-
-    This should be called on application shutdown.
-    """
+    """Dispose the process-wide engine and session factory."""
     global _engine, _session_factory
     if _engine is not None:
         await _engine.dispose()
-        _engine = None
-        _session_factory = None
-        logger.info("Database connection closed")
+    _engine = None
+    _session_factory = None
+
+
+def reset_database_for_tests() -> None:
+    """Reset process-wide database objects between tests."""
+    global _engine, _session_factory
+    _engine = None
+    _session_factory = None

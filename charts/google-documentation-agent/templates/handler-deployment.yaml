@@ -1,30 +1,35 @@
-{{- if eq (include "lightspeed-agent.handlerEnabled" .) "true" }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "lightspeed-agent.handlerServiceName" . }}
+  name: {{ include "google-documentation-agent.fullname" . }}-handler
   labels:
-    {{- include "lightspeed-agent.labels" . | nindent 4 }}
-    app.kubernetes.io/component: handler
+    {{- include "google-documentation-agent.labels" . | nindent 4 }}
+    app.kubernetes.io/component: marketplace-handler
 spec:
-  replicas: {{ .Values.handler.replicas }}
+  replicas: {{ .Values.handler.replicaCount }}
   selector:
     matchLabels:
-      {{- include "lightspeed-agent.handlerSelectorLabels" . | nindent 6 }}
+      {{- include "google-documentation-agent.selectorLabels" . | nindent 6 }}
   template:
     metadata:
       labels:
-        {{- include "lightspeed-agent.handlerSelectorLabels" . | nindent 8 }}
-      annotations:
-        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
-        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        {{- include "google-documentation-agent.selectorLabels" . | nindent 8 }}
     spec:
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+      serviceAccountName: {{ include "google-documentation-agent.serviceAccountName" . }}
       securityContext:
         runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      {{- $secretName := "" }}
+      {{- if .Values.handler.secret.create }}
+      {{- $secretName = printf "%s-secrets" (include "google-documentation-agent.fullname" .) }}
+      {{- else }}
+      {{- $secretName = required "handler.secret.existingName is required when secret.create is false" .Values.handler.secret.existingName }}
+      {{- end }}
       containers:
         - name: marketplace-handler
           image: {{ printf "%s:%s" .Values.handler.image.repository .Values.handler.image.tag }}
@@ -33,62 +38,48 @@ spec:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities:
-              drop:
-                - ALL
+              drop: ["ALL"]
           ports:
-            - containerPort: {{ .Values.handler.port }}
+            - name: http
+              containerPort: {{ .Values.handler.service.targetPort }}
               protocol: TCP
-              name: http
-            - containerPort: {{ .Values.handler.probePort }}
-              protocol: TCP
-              name: probe
-          envFrom:
-            - configMapRef:
-                name: {{ include "lightspeed-agent.fullname" . }}-config
           env:
+            - name: ENVIRONMENT
+              value: {{ .Values.handler.environment | quote }}
             - name: GOOGLE_CLOUD_PROJECT
-              valueFrom:
-                secretKeyRef:
-                  name: {{ include "lightspeed-agent.fullname" . }}-secrets
-                  key: GOOGLE_CLOUD_PROJECT
-                  optional: true
-            - name: RED_HAT_SSO_CLIENT_ID
-              valueFrom:
-                secretKeyRef:
-                  name: {{ include "lightspeed-agent.fullname" . }}-secrets
-                  key: RED_HAT_SSO_CLIENT_ID
-            - name: RED_HAT_SSO_CLIENT_SECRET
-              valueFrom:
-                secretKeyRef:
-                  name: {{ include "lightspeed-agent.fullname" . }}-secrets
-                  key: RED_HAT_SSO_CLIENT_SECRET
+              value: {{ required "handler.googleCloudProject is required" .Values.handler.googleCloudProject | quote }}
+            - name: PUBSUB_AUDIENCE
+              value: {{ required "handler.pubsubAudience is required" .Values.handler.pubsubAudience | quote }}
+            - name: DCR_EXPECTED_AUDIENCE
+              value: {{ required "handler.dcrExpectedAudience is required" .Values.handler.dcrExpectedAudience | quote }}
+            {{- if .Values.handler.marketplaceProduct }}
+            - name: MARKETPLACE_PRODUCT
+              value: {{ .Values.handler.marketplaceProduct | quote }}
+            {{- end }}
+            - name: GMA_API_BASE_URL
+              value: {{ .Values.handler.gma.apiBaseUrl | quote }}
+            - name: GMA_TOKEN_ENDPOINT
+              value: {{ .Values.handler.gma.tokenEndpoint | quote }}
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "lightspeed-agent.fullname" . }}-secrets
+                  name: {{ $secretName }}
                   key: DATABASE_URL
             - name: DCR_ENCRYPTION_KEY
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "lightspeed-agent.fullname" . }}-secrets
+                  name: {{ $secretName }}
                   key: DCR_ENCRYPTION_KEY
             - name: GMA_CLIENT_ID
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "lightspeed-agent.fullname" . }}-secrets
+                  name: {{ $secretName }}
                   key: GMA_CLIENT_ID
             - name: GMA_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "lightspeed-agent.fullname" . }}-secrets
+                  name: {{ $secretName }}
                   key: GMA_CLIENT_SECRET
-            - name: REDIS_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: {{ include "lightspeed-agent.fullname" . }}-secrets
-                  key: REDIS_PASSWORD
-            - name: RATE_LIMIT_REDIS_URL
-              value: {{ printf "redis://default:$(REDIS_PASSWORD)@%s-redis:6379/0" (include "lightspeed-agent.fullname" .) | quote }}
           volumeMounts:
             - name: tmp
               mountPath: /tmp
@@ -97,23 +88,38 @@ spec:
           startupProbe:
             httpGet:
               path: /health
-              port: {{ .Values.handler.probePort }}
-            initialDelaySeconds: 5
-            periodSeconds: 10
-            failureThreshold: 6
+              port: http
+            periodSeconds: 5
+            failureThreshold: 12
           readinessProbe:
             httpGet:
               path: /ready
-              port: {{ .Values.handler.probePort }}
+              port: http
             periodSeconds: 10
-            failureThreshold: 3
           livenessProbe:
             httpGet:
               path: /health
-              port: {{ .Values.handler.probePort }}
+              port: http
             periodSeconds: 30
-            failureThreshold: 3
+        {{- if .Values.cloudSqlProxy.enabled }}
+        - name: cloud-sql-proxy
+          image: {{ printf "%s:%s" .Values.cloudSqlProxy.image.repository .Values.cloudSqlProxy.image.tag }}
+          imagePullPolicy: {{ .Values.cloudSqlProxy.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          command:
+            - /cloud-sql-proxy
+            - --structured-logs
+            - {{ required "cloudSqlProxy.instanceConnectionName is required" .Values.cloudSqlProxy.instanceConnectionName | quote }}
+          ports:
+            - name: metrics
+              containerPort: 9090
+          resources:
+            {{- toYaml .Values.cloudSqlProxy.resources | nindent 12 }}
+        {{- end }}
       volumes:
         - name: tmp
           emptyDir: {}
-{{- end }}

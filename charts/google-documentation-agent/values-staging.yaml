@@ -1,0 +1,17 @@
+handler:
+  replicaCount: 2
+  environment: staging
+  serviceAccount:
+    create: true
+    annotations:
+      iam.gke.io/gcp-service-account: replace-with-handler-gsa
+  ingress:
+    enabled: true
+    className: nginx
+    host: google-documentation-agent-handler.example.com
+  gateway:
+    enabled: false
+
+cloudSqlProxy:
+  enabled: true
+  instanceConnectionName: replace-project:replace-region:replace-instance

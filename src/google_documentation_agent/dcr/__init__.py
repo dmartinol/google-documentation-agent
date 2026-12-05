@@ -1,50 +1,51 @@
-"""Dynamic Client Registration (DCR) module for Google Marketplace integration.
+"""Google Marketplace Dynamic Client Registration."""
 
-This module implements RFC 7591 Dynamic Client Registration with Google's
-software_statement JWT verification for Gemini Enterprise integration.
-
-DCR endpoints are served by the marketplace handler service.
-See lightspeed_agent.marketplace.router for the actual routing.
-"""
-
-from lightspeed_agent.dcr.gma_client import (
+from google_documentation_agent.dcr.gma_client import (
     GMAClient,
     GMAClientError,
     GMAClientResponse,
     get_gma_client,
 )
-from lightspeed_agent.dcr.google_jwt import GoogleJWTValidator, get_google_jwt_validator
-from lightspeed_agent.dcr.models import (
-    DCRError,
+from google_documentation_agent.dcr.google_jwt import (
+    GoogleCertificateCache,
+    GoogleJWTValidator,
+    SoftwareStatementError,
+    get_google_jwt_validator,
+)
+from google_documentation_agent.dcr.models import (
     DCRErrorCode,
     DCRRequest,
     DCRResponse,
     GoogleJWTClaims,
     RegisteredClient,
 )
-from lightspeed_agent.dcr.repository import DCRClientRepository, get_dcr_client_repository
-from lightspeed_agent.dcr.service import DCRService, get_dcr_service
+from google_documentation_agent.dcr.repository import DCRClientRepository
+from google_documentation_agent.dcr.service import (
+    DCRError,
+    DCRService,
+    InvalidSoftwareStatementError,
+    UnapprovedSoftwareStatementError,
+    get_dcr_service,
+)
 
 __all__ = [
-    # Models
     "DCRError",
     "DCRErrorCode",
     "DCRRequest",
     "DCRResponse",
-    "GoogleJWTClaims",
-    "RegisteredClient",
-    # JWT Validator
-    "GoogleJWTValidator",
-    "get_google_jwt_validator",
-    # GMA Client
+    "DCRClientRepository",
+    "DCRService",
     "GMAClient",
     "GMAClientError",
     "GMAClientResponse",
-    "get_gma_client",
-    # Repository
-    "DCRClientRepository",
-    "get_dcr_client_repository",
-    # Service
-    "DCRService",
+    "GoogleCertificateCache",
+    "GoogleJWTClaims",
+    "GoogleJWTValidator",
+    "InvalidSoftwareStatementError",
+    "RegisteredClient",
+    "SoftwareStatementError",
+    "UnapprovedSoftwareStatementError",
     "get_dcr_service",
+    "get_gma_client",
+    "get_google_jwt_validator",
 ]

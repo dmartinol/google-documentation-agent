@@ -1,18 +1,16 @@
-{{- if eq (include "lightspeed-agent.handlerEnabled" .) "true" }}
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ include "lightspeed-agent.handlerServiceName" . }}
+  name: {{ include "google-documentation-agent.fullname" . }}-handler
   labels:
-    {{- include "lightspeed-agent.labels" . | nindent 4 }}
-    app.kubernetes.io/component: handler
+    {{- include "google-documentation-agent.labels" . | nindent 4 }}
+    app.kubernetes.io/component: marketplace-handler
 spec:
+  type: {{ .Values.handler.service.type }}
   selector:
-    {{- include "lightspeed-agent.handlerSelectorLabels" . | nindent 4 }}
+    {{- include "google-documentation-agent.selectorLabels" . | nindent 4 }}
   ports:
-    - port: {{ .Values.handler.port }}
-      targetPort: {{ .Values.handler.port }}
+    - name: http
+      port: {{ .Values.handler.service.port }}
+      targetPort: http
       protocol: TCP
-      name: http
-  type: ClusterIP
-{{- end }}

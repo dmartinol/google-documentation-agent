@@ -1,30 +1,54 @@
 # Google Documentation Agent Architecture
 
-The Google Documentation Agent repository contains two deployment concerns:
+## Components
 
-1. A Marketplace Handler service that implements Google Cloud Marketplace
-   Dynamic Client Registration and receives Google OIDC-protected Pub/Sub
-   procurement events.
-2. A GKE Helm umbrella chart that deploys the handler alongside the reusable
-   Documentation Agent chart.
+1. **Marketplace Handler** is a focused FastAPI service. It validates Google
+   DCR software statements and Pub/Sub OIDC tokens, records procurement state,
+   and calls the GMA OAuth tenant API.
+2. **Cloud SQL PostgreSQL** stores entitlement/order state and encrypted DCR
+   client registrations.
+3. **GKE umbrella chart** deploys the handler beside the reusable Documentation
+   Agent chart. The Documentation Agent is consumed only as a sibling Helm
+   dependency.
 
-The Documentation Agent runtime remains platform-neutral and is consumed only
-through its Helm chart. Google-specific configuration, service accounts,
-Pub/Sub, Cloud SQL, and Marketplace integration stay in this repository.
+## DCR flow
 
-## Staging target
+1. `POST /dcr` accepts an RFC 7591 request containing a Google
+   `software_statement`.
+2. The handler requires RS256, resolves the Google signing certificate, and
+   verifies signature, issuer, audience, subject, and expiry.
+3. The Commerce Procurement API must report the Google account and order as
+   active and matching.
+4. GMA creates an OAuth tenant for the order.
+5. The client secret is Fernet-encrypted and stored with the order ID as the
+   primary key.
+6. Repeat requests for the same order return the original client ID and secret
+   without creating another GMA tenant.
 
-- Runtime: GKE.
-- Handler state: Cloud SQL PostgreSQL.
-- Identity: GKE Workload Identity.
-- Pub/Sub: Google OIDC-authenticated push subscription.
-- Caller: Gemini staging.
+## Pub/Sub flow
+
+1. A Google Pub/Sub push subscription sends an OIDC bearer token to
+   `POST /pubsub`.
+2. The handler verifies the token signature, issuer, and configured audience.
+3. The Base64 Pub/Sub message is decoded and parsed as a procurement event.
+4. Events are filtered by Marketplace product and persisted idempotently by
+   entitlement ID.
+5. The local state machine records approval, activation, plan-change, pending
+   cancellation, cancellation, and deletion transitions.
+
+## GKE deployment
+
+- The handler uses a Kubernetes ServiceAccount annotated for Workload Identity.
+- A Cloud SQL Auth Proxy sidecar provides the database connection path.
+- Database and GMA credentials are injected from existing Kubernetes Secrets.
+- Exposure is Ingress or Gateway API `HTTPRoute`, selected by chart values.
+- The reusable Documentation Agent is deployed from the sibling chart and is
+  not imported or copied into this repository.
 
 ## Boundaries
 
-- No Documentation Agent Python imports.
-- No Google code in the Documentation Agent repository.
-- No browser UI in the initial scaffold.
-- No Redis or distributed rate limiting in the initial scaffold.
-- No OpenShift or Cloud Run deployment components in the final chart.
-
+- This repository owns Google Marketplace integration and GCP deployment
+  components only.
+- The Marketplace Handler remains a separate FastAPI service.
+- Excluded baseline runtime and deployment components are not part of this
+  repository.

@@ -17,7 +17,7 @@ ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PATH=/app/.venv/bin:$PATH \
     HOST=0.0.0.0 \
-    PORT=8081
+    HANDLER_PORT=8081
 
 WORKDIR /app
 COPY --from=builder /app/.venv /app/.venv

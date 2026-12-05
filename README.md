@@ -1,27 +1,63 @@
 # Google Documentation Agent
 
-`google-documentation-agent` owns the Google Cloud Marketplace Handler and the
-GCP-specific Helm wrapper for the platform-neutral Documentation Agent.
+This repository owns the Google Cloud Marketplace Handler and the GKE wrapper
+for the platform-neutral Documentation Agent. It does not contain the reusable
+Documentation Agent runtime.
 
-## Responsibilities
+## Handler API
 
-- Google Marketplace Dynamic Client Registration.
-- Google OIDC-protected Pub/Sub procurement events.
-- Procurement account and entitlement state.
-- Cloud SQL PostgreSQL persistence.
-- GKE Workload Identity and Cloud SQL connectivity.
-- Helm composition around the `documentation-agent` chart.
+- `POST /dcr` validates a Google `software_statement`, checks procurement
+  account/order state, creates a GMA OAuth client, and returns stable credentials.
+- `POST /pubsub` verifies a Google-signed OIDC push token and records
+  Marketplace procurement state transitions.
+- `GET /health` reports process liveness.
+- `GET /ready` reports Cloud SQL connectivity.
 
-This repository intentionally does not own the Documentation Agent runtime.
+DCR is idempotent by Google order. Client secrets are encrypted at rest with
+Fernet and are never logged. Staging and production use Cloud SQL PostgreSQL.
 
 ## Development
 
 ```sh
 uv sync --frozen
-make ci
+uv run pytest
+uv run ruff check
+uv run pyright
+```
+
+## GCP and staging
+
+Provision the supporting GCP resources with:
+
+```sh
+PROJECT_ID=my-project REGION=us-central1 scripts/setup-gcp.sh
+```
+
+The script provisions GKE Workload Identity, Cloud SQL PostgreSQL, Secret
+Manager references, and an optional Pub/Sub push subscription. It does not
+install the application.
+
+After creating the required non-database Secret Manager values and obtaining a
+GKE cluster, install staging with:
+
+```sh
+PROJECT_ID=my-project HANDLER_HOST=handler.example.com \
+MARKETPLACE_PRODUCT=my-product scripts/install-staging.sh
 ```
 
 The local Helm chart expects the sibling repository
-`../documentation-agent` to contain
-`charts/documentation-agent`.
+`../documentation-agent` to contain `charts/documentation-agent`. It consumes
+that chart as a `file://` dependency and deploys only the Google handler in
+this repository.
 
+## Secrets
+
+Create environment-backed secrets outside Git. The handler requires:
+
+- `DATABASE_URL`
+- `DCR_ENCRYPTION_KEY`
+- `GMA_CLIENT_ID`
+- `GMA_CLIENT_SECRET`
+
+See `charts/google-documentation-agent/secrets.yaml.example` for the Kubernetes
+shape. Never place real credentials in values files.
