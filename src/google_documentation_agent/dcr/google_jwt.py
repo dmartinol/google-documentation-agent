@@ -34,9 +34,11 @@ class GoogleCertificateCache:
     ) -> None:
         self._cert_url = cert_url
         self._cache_ttl = cache_ttl
-        self._certificates = certificates or {}
+        self._certificates = dict(certificates or {})
         self._last_fetch = 0.0
         self._lock = asyncio.Lock()
+        if certificates:
+            self._last_fetch = time.monotonic()
 
     async def get_public_key(self, kid: str) -> str | None:
         """Return the public key for a JWT key ID."""
@@ -65,6 +67,7 @@ class GoogleCertificateCache:
         except httpx.HTTPError as error:
             if not self._certificates:
                 raise SoftwareStatementError("Unable to retrieve Google certificates") from error
+            self._last_fetch = time.monotonic()
             return
 
         parsed: dict[str, str] = {}

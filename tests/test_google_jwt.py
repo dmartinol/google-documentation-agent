@@ -55,6 +55,18 @@ async def test_valid_software_statement_is_parsed():
     assert claims.auth_app_redirect_uris == ["https://gemini.google.com/callback"]
 
 
+async def test_injected_certificates_are_used_without_refresh(monkeypatch):
+    _, public_pem = make_key_pair()
+    cache = GoogleCertificateCache(certificates={"test-key": public_pem})
+
+    async def fail_refresh():
+        raise AssertionError("Injected certificates must not trigger a refresh")
+
+    monkeypatch.setattr(cache, "_fetch_certificates", fail_refresh)
+
+    assert await cache.get_public_key("test-key") == public_pem
+
+
 async def test_software_statement_rejects_wrong_issuer():
     private_pem, public_pem = make_key_pair()
     cache = GoogleCertificateCache(certificates={"test-key": public_pem})
