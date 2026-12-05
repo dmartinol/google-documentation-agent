@@ -21,7 +21,7 @@ chart-template:
 	helm template google-documentation-agent charts/google-documentation-agent
 
 build:
-	docker build -t google-documentation-agent:dev .
+	docker build -f Containerfile -t google-documentation-agent:dev .
 
 ci: lint typecheck test chart-lint chart-template
 
