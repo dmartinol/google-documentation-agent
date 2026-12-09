@@ -19,8 +19,8 @@ helm dependency build charts/google-documentation-agent
 kubectl create namespace google-documentation-agent
 kubectl -n google-documentation-agent create secret generic documentation-agent-secrets \
   --from-literal=AGENT_LLM_API_KEY=replace-with-agent-model-key \
-  --from-literal=A2A_AUTH_CLIENT_ID=replace-with-oauth-client-id \
-  --from-literal=A2A_AUTH_CLIENT_SECRET=replace-with-oauth-client-secret \
+  --from-literal=A2A_AUTH_CLIENT_ID=replace-with-introspection-client-id \
+  --from-literal=A2A_AUTH_CLIENT_SECRET=replace-with-introspection-client-secret \
   --from-literal=LCORE_MODEL_API_KEY=replace-with-lcore-model-key \
   --from-literal=LCORE_MODEL_BASE_URL=replace-with-lcore-model-base-url
 kubectl -n google-documentation-agent create secret generic \
@@ -44,7 +44,10 @@ helm upgrade --install google-documentation-agent \
 The nested Documentation Agent reads
 `documentationAgent.secrets.existingSecret`, which defaults to
 `documentation-agent-secrets`. The five keys shown above are required for the
-default OAuth configuration.
+default OAuth configuration. `A2A_AUTH_CLIENT_ID` and
+`A2A_AUTH_CLIENT_SECRET` authenticate the agent to the Documentation Agent's
+OAuth introspection endpoint; they are not caller credentials or DCR-created
+client credentials.
 
 The chart tracks the mutable `0.1.0-snapshot` Documentation Agent build from
 the `main` branch. Pin an exact `0.1.0-ci.<run-number>.<run-attempt>` version

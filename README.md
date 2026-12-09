@@ -61,6 +61,10 @@ Secret from these additional Secret Manager values:
 - `google-documentation-agent-lcore-model-api-key`
 - `google-documentation-agent-lcore-model-base-url`
 
+The A2A client values identify the Documentation Agent's confidential
+introspection client. They are not caller credentials and are not clients
+created by the Google Marketplace DCR flow.
+
 Authenticate to the private chart before building the chart:
 
 ```sh
