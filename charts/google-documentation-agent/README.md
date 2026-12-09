@@ -17,6 +17,12 @@ Log in to the private Documentation Agent chart repository, then:
 ```sh
 helm dependency build charts/google-documentation-agent
 kubectl create namespace google-documentation-agent
+kubectl -n google-documentation-agent create secret generic documentation-agent-secrets \
+  --from-literal=AGENT_LLM_API_KEY=replace-with-agent-model-key \
+  --from-literal=A2A_AUTH_CLIENT_ID=replace-with-oauth-client-id \
+  --from-literal=A2A_AUTH_CLIENT_SECRET=replace-with-oauth-client-secret \
+  --from-literal=LCORE_MODEL_API_KEY=replace-with-lcore-model-key \
+  --from-literal=LCORE_MODEL_BASE_URL=replace-with-lcore-model-base-url
 kubectl -n google-documentation-agent create secret generic \
   google-documentation-agent-secrets \
   --from-literal=DATABASE_URL='postgresql+asyncpg://USER:PASSWORD@/DATABASE?host=/cloudsql/PROJECT:REGION:INSTANCE' \
@@ -34,6 +40,11 @@ helm upgrade --install google-documentation-agent \
   --set cloudSqlProxy.instanceConnectionName=PROJECT:REGION:INSTANCE \
   --set handler.secret.existingName=google-documentation-agent-secrets
 ```
+
+The nested Documentation Agent reads
+`documentationAgent.secrets.existingSecret`, which defaults to
+`documentation-agent-secrets`. The five keys shown above are required for the
+default OAuth configuration.
 
 The chart tracks the mutable `0.1.0-snapshot` Documentation Agent build from
 the `main` branch. Pin an exact `0.1.0-ci.<run-number>.<run-attempt>` version

@@ -3,5 +3,16 @@ Google Marketplace Handler:
   Endpoints: POST /dcr, POST /pubsub, GET /health, GET /ready
 
 The reusable Documentation Agent is deployed from the GHCR OCI dependency.
+{{- $documentationAgentSecret := "documentation-agent-secrets" }}
+{{- with .Values.documentationAgent }}
+{{- with .secrets }}
+{{- with .existingSecret }}
+{{- $documentationAgentSecret = . }}
+{{- end }}
+{{- end }}
+{{- end }}
+Create {{ $documentationAgentSecret }} in this namespace with
+AGENT_LLM_API_KEY, A2A_AUTH_CLIENT_ID, A2A_AUTH_CLIENT_SECRET,
+LCORE_MODEL_API_KEY, and LCORE_MODEL_BASE_URL before installing the release.
 Configure handler credentials in an existing Kubernetes Secret or set
 handler.secret.create=true for local rendering only.

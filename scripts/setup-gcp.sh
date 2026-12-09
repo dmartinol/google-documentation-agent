@@ -21,6 +21,11 @@ DB_PASSWORD_SECRET="${DB_PASSWORD_SECRET:-google-documentation-agent-db-password
 DCR_KEY_SECRET="${DCR_KEY_SECRET:-google-documentation-agent-dcr-key}"
 GMA_CLIENT_ID_SECRET="${GMA_CLIENT_ID_SECRET:-google-documentation-agent-gma-client-id}"
 GMA_CLIENT_SECRET_SECRET="${GMA_CLIENT_SECRET_SECRET:-google-documentation-agent-gma-client-secret}"
+AGENT_LLM_API_KEY_SECRET="${AGENT_LLM_API_KEY_SECRET:-google-documentation-agent-agent-llm-api-key}"
+A2A_AUTH_CLIENT_ID_SECRET="${A2A_AUTH_CLIENT_ID_SECRET:-google-documentation-agent-a2a-auth-client-id}"
+A2A_AUTH_CLIENT_SECRET_SECRET="${A2A_AUTH_CLIENT_SECRET_SECRET:-google-documentation-agent-a2a-auth-client-secret}"
+LCORE_MODEL_API_KEY_SECRET="${LCORE_MODEL_API_KEY_SECRET:-google-documentation-agent-lcore-model-api-key}"
+LCORE_MODEL_BASE_URL_SECRET="${LCORE_MODEL_BASE_URL_SECRET:-google-documentation-agent-lcore-model-base-url}"
 
 GSA_EMAIL="${GSA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 PUBSUB_SA_EMAIL="${PUBSUB_PUSH_SA}@${PROJECT_ID}.iam.gserviceaccount.com"
@@ -109,7 +114,15 @@ gcloud sql users set-password "${DB_USER}" \
   --instance "${DB_INSTANCE_NAME}" \
   --password "$(cat "${password_file}")"
 
-for secret_name in "${DCR_KEY_SECRET}" "${GMA_CLIENT_ID_SECRET}" "${GMA_CLIENT_SECRET_SECRET}"; do
+for secret_name in \
+  "${DCR_KEY_SECRET}" \
+  "${GMA_CLIENT_ID_SECRET}" \
+  "${GMA_CLIENT_SECRET_SECRET}" \
+  "${AGENT_LLM_API_KEY_SECRET}" \
+  "${A2A_AUTH_CLIENT_ID_SECRET}" \
+  "${A2A_AUTH_CLIENT_SECRET_SECRET}" \
+  "${LCORE_MODEL_API_KEY_SECRET}" \
+  "${LCORE_MODEL_BASE_URL_SECRET}"; do
   gcloud secrets describe "${secret_name}" >/dev/null
 done
 

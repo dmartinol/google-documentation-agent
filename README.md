@@ -52,6 +52,15 @@ The Helm chart consumes the platform-neutral Documentation Agent chart from
 GHCR as an OCI dependency. It deploys only the Google handler in this
 repository.
 
+The staging installer creates the `documentation-agent-secrets` Kubernetes
+Secret from these additional Secret Manager values:
+
+- `google-documentation-agent-agent-llm-api-key`
+- `google-documentation-agent-a2a-auth-client-id`
+- `google-documentation-agent-a2a-auth-client-secret`
+- `google-documentation-agent-lcore-model-api-key`
+- `google-documentation-agent-lcore-model-base-url`
+
 Authenticate to the private chart before building the chart:
 
 ```sh

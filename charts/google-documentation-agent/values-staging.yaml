@@ -1,3 +1,7 @@
+documentationAgent:
+  secrets:
+    existingSecret: documentation-agent-secrets
+
 handler:
   replicaCount: 2
   environment: staging
