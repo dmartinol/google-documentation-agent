@@ -45,6 +45,9 @@
 - The reusable Documentation Agent is deployed from the GHCR OCI chart and is
   not imported or copied into this repository.
 
+The decision to use GKE rather than Agent Runtime is recorded in
+[ADR 0001](adr/0001-gke-deployment.md).
+
 ## Boundaries
 
 - This repository owns Google Marketplace integration and GCP deployment

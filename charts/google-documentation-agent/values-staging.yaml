@@ -1,10 +1,6 @@
 handler:
   replicaCount: 2
   environment: staging
-  serviceAccount:
-    create: true
-    annotations:
-      iam.gke.io/gcp-service-account: replace-with-handler-gsa
   ingress:
     enabled: true
     className: nginx

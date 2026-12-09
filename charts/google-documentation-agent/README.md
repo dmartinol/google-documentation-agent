@@ -27,6 +27,7 @@ helm upgrade --install google-documentation-agent \
   charts/google-documentation-agent \
   -n google-documentation-agent \
   -f charts/google-documentation-agent/values-staging.yaml \
+  -f charts/google-documentation-agent/values-gke.yaml \
   --set handler.googleCloudProject=PROJECT_ID \
   --set handler.pubsubAudience=https://HANDLER_HOST \
   --set handler.dcrExpectedAudience=https://HANDLER_HOST \
