@@ -2,6 +2,6 @@ Google Marketplace Handler:
   Service: {{ include "google-documentation-agent.fullname" . }}-handler
   Endpoints: POST /dcr, POST /pubsub, GET /health, GET /ready
 
-The reusable Documentation Agent is deployed from the sibling file dependency.
+The reusable Documentation Agent is deployed from the GHCR OCI dependency.
 Configure handler credentials in an existing Kubernetes Secret or set
 handler.secret.create=true for local rendering only.

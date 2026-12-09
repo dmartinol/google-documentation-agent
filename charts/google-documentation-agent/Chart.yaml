@@ -7,5 +7,5 @@ appVersion: "0.1.0"
 dependencies:
   - name: documentation-agent
     alias: documentationAgent
-    version: "0.1.x"
-    repository: "file://../../../documentation-agent/charts/documentation-agent"
+    version: "0.1.0-snapshot"
+    repository: "oci://ghcr.io/dmartinol/charts"

@@ -45,10 +45,18 @@ PROJECT_ID=my-project HANDLER_HOST=handler.example.com \
 MARKETPLACE_PRODUCT=my-product scripts/install-staging.sh
 ```
 
-The local Helm chart expects the sibling repository
-`../documentation-agent` to contain `charts/documentation-agent`. It consumes
-that chart as a `file://` dependency and deploys only the Google handler in
-this repository.
+The Helm chart consumes the platform-neutral Documentation Agent chart from
+GHCR as an OCI dependency. It deploys only the Google handler in this
+repository.
+
+Authenticate to the private chart before building the chart:
+
+```sh
+helm registry login ghcr.io --username dmartinol
+```
+
+CI uses the `GHCR_CHART_TOKEN` repository secret. It must contain a token with
+`read:packages` access to the Documentation Agent chart.
 
 ## Secrets
 

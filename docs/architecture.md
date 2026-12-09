@@ -8,7 +8,7 @@
 2. **Cloud SQL PostgreSQL** stores entitlement/order state and encrypted DCR
    client registrations.
 3. **GKE umbrella chart** deploys the handler beside the reusable Documentation
-   Agent chart. The Documentation Agent is consumed only as a sibling Helm
+   Agent chart. The Documentation Agent is consumed only as a GHCR OCI Helm
    dependency.
 
 ## DCR flow
@@ -42,7 +42,7 @@
 - A Cloud SQL Auth Proxy sidecar provides the database connection path.
 - Database and GMA credentials are injected from existing Kubernetes Secrets.
 - Exposure is Ingress or Gateway API `HTTPRoute`, selected by chart values.
-- The reusable Documentation Agent is deployed from the sibling chart and is
+- The reusable Documentation Agent is deployed from the GHCR OCI chart and is
   not imported or copied into this repository.
 
 ## Boundaries

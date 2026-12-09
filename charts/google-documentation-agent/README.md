@@ -1,10 +1,10 @@
 # Google Documentation Agent Chart
 
 This umbrella chart deploys the Google Marketplace Handler on GKE and includes
-the platform-neutral Documentation Agent from the sibling repository:
+the platform-neutral Documentation Agent from GHCR:
 
 ```text
-file://../../../documentation-agent/charts/documentation-agent
+oci://ghcr.io/dmartinol/charts
 ```
 
 The chart does not include a Documentation Agent runtime implementation,
@@ -12,7 +12,7 @@ unrelated baseline deployment components, or an in-cluster database.
 
 ## Install
 
-Clone the Documentation Agent repository as a sibling of this repository, then:
+Log in to the private Documentation Agent chart repository, then:
 
 ```sh
 helm dependency build charts/google-documentation-agent
@@ -33,6 +33,10 @@ helm upgrade --install google-documentation-agent \
   --set cloudSqlProxy.instanceConnectionName=PROJECT:REGION:INSTANCE \
   --set handler.secret.existingName=google-documentation-agent-secrets
 ```
+
+The chart tracks the mutable `0.1.0-snapshot` Documentation Agent build from
+the `main` branch. Pin an exact `0.1.0-ci.<run-number>.<run-attempt>` version
+for rollback or reproducible testing.
 
 ## Exposure
 

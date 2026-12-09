@@ -25,15 +25,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          repository: dmartinol/documentation-agent
-          ssh-key: ${{ secrets.DOCUMENTATION_AGENT_DEPLOY_KEY }}
-          path: dependencies/documentation-agent
       - uses: azure/setup-helm@v4
         with:
           version: v3.16.3
-      - run: ln -s "$PWD/dependencies/documentation-agent" ../documentation-agent
+      - name: Log in to GHCR
+        env:
+          GHCR_CHART_TOKEN: ${{ secrets.GHCR_CHART_TOKEN }}
+        run: |
+          echo "$GHCR_CHART_TOKEN" | helm registry login ghcr.io \
+            --username "${{ github.repository_owner }}" \
+            --password-stdin
       - run: make chart-lint
       - run: make chart-template
 

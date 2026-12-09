@@ -4,7 +4,6 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 CHART_DIR="${REPO_ROOT}/charts/google-documentation-agent"
-SIBLING_CHART="${REPO_ROOT}/../documentation-agent/charts/documentation-agent"
 
 PROJECT_ID="${PROJECT_ID:?Set PROJECT_ID}"
 REGION="${REGION:-us-central1}"
@@ -23,11 +22,6 @@ DCR_KEY_SECRET="${DCR_KEY_SECRET:-google-documentation-agent-dcr-key}"
 GMA_CLIENT_ID_SECRET="${GMA_CLIENT_ID_SECRET:-google-documentation-agent-gma-client-id}"
 GMA_CLIENT_SECRET_SECRET="${GMA_CLIENT_SECRET_SECRET:-google-documentation-agent-gma-client-secret}"
 KUBERNETES_SECRET_NAME="${KUBERNETES_SECRET_NAME:-google-documentation-agent-secrets}"
-
-[[ -f "${SIBLING_CHART}/Chart.yaml" ]] || {
-  printf 'Missing sibling chart: %s\n' "${SIBLING_CHART}" >&2
-  exit 1
-}
 
 gcloud container clusters get-credentials "${CLUSTER_NAME}" \
   --region "${REGION}" \
