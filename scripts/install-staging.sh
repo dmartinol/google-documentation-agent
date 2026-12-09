@@ -54,6 +54,7 @@ helm dependency build "${CHART_DIR}"
 helm upgrade --install "${RELEASE_NAME}" "${CHART_DIR}" \
   --namespace "${NAMESPACE}" \
   --values "${CHART_DIR}/values-staging.yaml" \
+  --values "${CHART_DIR}/values-gke.yaml" \
   --set-string handler.googleCloudProject="${PROJECT_ID}" \
   --set-string handler.pubsubAudience="https://${HANDLER_HOST}/pubsub" \
   --set-string handler.dcrExpectedAudience="https://${HANDLER_HOST}" \

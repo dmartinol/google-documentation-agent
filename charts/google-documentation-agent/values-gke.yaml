@@ -1,0 +1,4 @@
+handler:
+  serviceAccount:
+    annotations:
+      iam.gke.io/gcp-service-account: replace-with-handler-gsa

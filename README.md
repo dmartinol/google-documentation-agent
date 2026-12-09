@@ -4,6 +4,9 @@ This repository owns the Google Cloud Marketplace Handler and the GKE wrapper
 for the platform-neutral Documentation Agent. It does not contain the reusable
 Documentation Agent runtime.
 
+See [ADR 0001](docs/adr/0001-gke-deployment.md) for the decision to use GKE
+rather than Agent Runtime.
+
 ## Handler API
 
 - `POST /dcr` validates a Google `software_statement`, checks procurement
@@ -57,6 +60,9 @@ helm registry login ghcr.io --username dmartinol
 
 CI uses the `GHCR_CHART_TOKEN` repository secret. It must contain a token with
 `read:packages` access to the Documentation Agent chart.
+
+GKE-specific settings are isolated in
+`charts/google-documentation-agent/values-gke.yaml`.
 
 ## Secrets
 
