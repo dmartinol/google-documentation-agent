@@ -19,18 +19,18 @@ are not wrapped in an automated test or deployment script.
 Copy the environment template and populate the non-secret values:
 
 ```sh
-cp gke/.env.example gke/.env
+cp deploy/gke/.env.example deploy/gke/.env
 ```
 
 Then load the environment:
 
 ```sh
 set -a
-source gke/.env
+source deploy/gke/.env
 set +a
 ```
 
-`gke/.env` is git-ignored and may contain credentials. Do not commit it.
+`deploy/gke/.env` is git-ignored and may contain credentials. Do not commit it.
 
 Set `GCP_CONTROL_PLANE_AUTHORIZED_CIDR` to the public IPv4 address or approved
 CIDR that will access the Kubernetes API. For a single workstation, use a
@@ -318,10 +318,10 @@ kubectl -n documentation-agent create secret generic documentation-agent-secrets
 Create a local values file from the committed example:
 
 ```sh
-cp gke/values-gke.yaml.example gke/values-gke.yaml
+cp deploy/gke/values-gke.yaml.example deploy/gke/values-gke.yaml
 ```
 
-Edit `gke/values-gke.yaml` and replace all placeholders. The file is
+Edit `deploy/gke/values-gke.yaml` and replace all placeholders. The file is
 git-ignored.
 
 Authenticate Helm to the private Documentation Agent chart on GHCR. GHCR hosts
@@ -342,7 +342,7 @@ helm upgrade --install documentation-agent \
   oci://ghcr.io/dmartinol/charts/documentation-agent \
   --version "$CHART_VERSION" \
   --namespace documentation-agent \
-  --values gke/values-gke.yaml \
+  --values deploy/gke/values-gke.yaml \
   --timeout 20m
 ```
 

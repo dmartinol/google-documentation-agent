@@ -1,4 +1,4 @@
-# Copy to gke/values-gke.yaml and replace every placeholder.
+# Copy to deploy/gke/values-gke.yaml and replace every placeholder.
 # Keep credentials in the Kubernetes Secret; do not place them in this file.
 
 agent:

@@ -7,7 +7,7 @@ Load the local environment first:
 
 ```sh
 set -a
-source gke/.env
+source deploy/gke/.env
 set +a
 ```
 
@@ -101,7 +101,7 @@ gcloud billing budgets delete BUDGET_ID \
 These files contain local values or credentials and are git-ignored:
 
 ```sh
-rm -f gke/.env gke/values-gke.yaml
+rm -f deploy/gke/.env deploy/gke/values-gke.yaml
 ```
 
 ## Notes
