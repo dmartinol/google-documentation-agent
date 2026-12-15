@@ -1,0 +1,50 @@
+# Copy to gke/values-gke.yaml and replace every placeholder.
+# Keep credentials in the Kubernetes Secret; do not place them in this file.
+
+agent:
+  environment: staging
+  authMode: oauth
+  publicUrl: https://documentation-agent.example.com
+  mcpServerName: docs-mcp
+  image:
+    repository: REGION-docker.pkg.dev/PROJECT_ID/documentation-agent/documentation-agent
+    tag: amd64-3592b54
+    pullPolicy: IfNotPresent
+  llm:
+    baseUrl: https://model.example.invalid/v1
+    model: replace-with-model
+  oauth:
+    issuer: https://sso.redhat.com/auth/realms/redhat-external
+    authorizationUrl: https://sso.redhat.com/auth/realms/redhat-external/protocol/openid-connect/auth
+    tokenUrl: https://sso.redhat.com/auth/realms/redhat-external/protocol/openid-connect/token
+    introspectionUrl: https://sso.redhat.com/auth/realms/redhat-external/protocol/openid-connect/token/introspect
+    audience: api.graphql
+    requiredScopes:
+      - api.graphql
+    allowedScopes:
+      - api.graphql
+    dcr:
+      enabled: false
+
+service:
+  type: ClusterIP
+  port: 80
+
+# Keep the agent private when Praxis provides the public edge.
+ingress:
+  enabled: false
+
+lcore:
+  image:
+    repository: REGION-docker.pkg.dev/PROJECT_ID/documentation-agent/lightspeed-stack
+    tag: 0091aa27
+    pullPolicy: IfNotPresent
+  mcpServers:
+    - name: docs-mcp
+      url: https://docs-mcp.stage.api.redhat.com/mcp
+
+secrets:
+  existingSecret: documentation-agent-secrets
+
+networkPolicy:
+  enabled: false

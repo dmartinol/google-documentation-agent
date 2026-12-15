@@ -1,4 +1,5 @@
 .env
+gke/values-gke.yaml
 .venv/
 __pycache__/
 *.py[cod]
